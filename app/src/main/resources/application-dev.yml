@@ -2,6 +2,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+  mail:
+    host: smtp.mailgun.org
+    username: hamzaamir749@sandboxd3d6bb1a0f034612867c4194bfc27974.mailgun.org
+
+
 
 jwt:
   expiration-minutes: 1000
@@ -10,6 +15,8 @@ nginx:
   require-proxy: false
 
 chirp:
+  email:
+    url: "http://localhost:8080"
   rate-limit:
     ip:
       apply-limit: true

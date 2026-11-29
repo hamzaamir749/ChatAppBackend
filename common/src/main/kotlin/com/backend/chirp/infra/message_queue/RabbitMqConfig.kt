@@ -12,6 +12,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate
 import org.springframework.amqp.support.converter.JacksonJavaTypeMapper
 import org.springframework.amqp.support.converter.DefaultJacksonJavaTypeMapper
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter
+import org.springframework.boot.amqp.autoconfigure.SimpleRabbitListenerContainerFactoryConfigurer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.transaction.PlatformTransactionManager
@@ -51,13 +52,16 @@ class RabbitMqConfig {
     //TODO: Checking if exception or error occur after publishing event
     @Bean
     fun rabbitListenerContainerFactory(
+        configurer: SimpleRabbitListenerContainerFactoryConfigurer,
         connectionFactory: ConnectionFactory,
-        transactionManager: PlatformTransactionManager
+        transactionManager: PlatformTransactionManager,
+        messageConverter: JacksonJsonMessageConverter,
     ): SimpleRabbitListenerContainerFactory {
         return SimpleRabbitListenerContainerFactory().apply {
-            this.setConnectionFactory(connectionFactory)
-            this.setTransactionManager(transactionManager)
-            this.setChannelTransacted(true)
+            configurer.configure(this, connectionFactory) // applies the YAML settings + converter bean
+            setTransactionManager(transactionManager)
+            setChannelTransacted(true)
+            setMessageConverter(messageConverter)
         }
     }
 
