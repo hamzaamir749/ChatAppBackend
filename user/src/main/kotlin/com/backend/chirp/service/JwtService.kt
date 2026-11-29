@@ -1,4 +1,4 @@
-package com.backend.chirp.service.auth
+package com.backend.chirp.service
 
 import com.backend.chirp.domain.exception.InvalidTokenException
 import com.backend.chirp.domain.model.UserId
