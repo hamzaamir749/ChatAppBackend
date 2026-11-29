@@ -6,6 +6,7 @@ import com.backend.chirp.domain.exception.InvalidTokenException
 import com.backend.chirp.domain.exception.PasswordHashingException
 import com.backend.chirp.domain.exception.RateLimitException
 import com.backend.chirp.domain.exception.SamePasswordException
+import com.backend.chirp.domain.exception.UnauthorizedException
 import com.backend.chirp.domain.exception.UserAlreadyExistsException
 import com.backend.chirp.domain.exception.UserNotFoundException
 import org.springframework.data.crossstore.ChangeSetPersister
@@ -31,6 +32,12 @@ class AuthExceptionHandler {
     fun onUserNotFound(
         e: UserNotFoundException
     ) = mapOf("code" to "USER_NOT_FOUND", "message" to e.message)
+
+    @ExceptionHandler(UnauthorizedException::class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    fun onUnauthorized(
+        e: UnauthorizedException
+    ) = mapOf("code" to "UNAUTHORIZED", "message" to e.message)
 
     @ExceptionHandler(RateLimitException::class)
     @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)

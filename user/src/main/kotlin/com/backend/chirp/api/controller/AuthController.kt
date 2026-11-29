@@ -11,6 +11,7 @@ import com.backend.chirp.api.dto.ResetPasswordRequest
 import com.backend.chirp.api.dto.UserDto
 import com.backend.chirp.api.mappers.toAuthenticatedUserDto
 import com.backend.chirp.api.mappers.toUserDto
+import com.backend.chirp.api.util.requestUserId
 import com.backend.chirp.infra.rate_limiting.EmailRateLimiter
 import com.backend.chirp.service.AuthService
 import com.backend.chirp.service.EmailVerificationService
@@ -131,7 +132,11 @@ class AuthController(
     @PostMapping("/change-password")
     fun changePassword(@Valid @RequestBody body: ChangePasswordRequest) {
 
-        // TODO: Extract request user ID and call service
+       passwordResetService.changePassword(
+           userId = requestUserId,
+           oldPassword = body.oldPassword,
+           newPassword = body.newPassword
+       )
 
     }
 
