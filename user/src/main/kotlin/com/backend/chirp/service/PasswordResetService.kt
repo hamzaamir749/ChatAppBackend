@@ -4,7 +4,7 @@ import com.backend.chirp.domain.exception.InvalidCredentialsException
 import com.backend.chirp.domain.exception.InvalidTokenException
 import com.backend.chirp.domain.exception.SamePasswordException
 import com.backend.chirp.domain.exception.UserNotFoundException
-import com.backend.chirp.domain.model.UserId
+import com.backend.chirp.domain.type.UserId
 import com.backend.chirp.infra.database.entities.PasswordResetTokenEntity
 import com.backend.chirp.infra.database.repositories.PasswordResetTokenRepository
 import com.backend.chirp.infra.database.repositories.RefreshTokenRepository

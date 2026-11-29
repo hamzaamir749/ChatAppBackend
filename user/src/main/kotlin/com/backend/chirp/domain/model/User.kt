@@ -1,8 +1,6 @@
 package com.backend.chirp.domain.model
 
-import java.util.UUID
-
-typealias UserId = UUID
+import com.backend.chirp.domain.type.UserId
 
 
 data class User(

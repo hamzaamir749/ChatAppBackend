@@ -1,5 +1,6 @@
 package com.backend.chirp.service
 
+import com.backend.chirp.domain.events.user.UserEvent
 import com.backend.chirp.domain.exception.EmailNotVerifiedException
 import com.backend.chirp.domain.exception.InvalidCredentialsException
 import com.backend.chirp.domain.exception.InvalidTokenException
@@ -8,12 +9,13 @@ import com.backend.chirp.domain.exception.UserAlreadyExistsException
 import com.backend.chirp.domain.exception.UserNotFoundException
 import com.backend.chirp.domain.model.AuthenticatedUser
 import com.backend.chirp.domain.model.User
-import com.backend.chirp.domain.model.UserId
+import com.backend.chirp.domain.type.UserId
 import com.backend.chirp.infra.database.entities.RefreshTokenEntity
 import com.backend.chirp.infra.database.entities.UserEntity
 import com.backend.chirp.infra.database.mappers.toUser
 import com.backend.chirp.infra.database.repositories.RefreshTokenRepository
 import com.backend.chirp.infra.database.repositories.UserRepository
+import com.backend.chirp.infra.message_queue.EventPublisher
 import com.backend.chirp.infra.security.PasswordEncoder
 import jakarta.transaction.Transactional
 import org.springframework.data.repository.findByIdOrNull
@@ -29,7 +31,8 @@ class AuthService(
     private val passwordEncoder: PasswordEncoder,
     private val jwtService: JwtService,
     private val refreshTokenRepository: RefreshTokenRepository,
-    private val emailVerificationService: EmailVerificationService
+    private val emailVerificationService: EmailVerificationService,
+    private val eventPublisher: EventPublisher
 ) {
 
     @Transactional
@@ -50,6 +53,16 @@ class AuthService(
             )
         ).toUser()
         val token = emailVerificationService.createVerificationToken(trimmedEmail)
+
+        eventPublisher.publish(
+            event = UserEvent.Created(
+                userId = savedUser.id,
+                email = savedUser.email,
+                username = savedUser.username,
+                verificationToken = token.token
+            )
+        )
+
         return savedUser
     }
 

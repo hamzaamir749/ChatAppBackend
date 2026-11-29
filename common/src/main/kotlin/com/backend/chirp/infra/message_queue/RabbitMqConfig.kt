@@ -1,0 +1,97 @@
+package com.backend.chirp.infra.message_queue
+
+import com.backend.chirp.domain.events.ChirpEvent
+import com.backend.chirp.domain.events.user.UserEventConstants
+import org.springframework.amqp.core.Binding
+import org.springframework.amqp.core.BindingBuilder
+import org.springframework.amqp.core.Queue
+import org.springframework.amqp.core.TopicExchange
+import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory
+import org.springframework.amqp.rabbit.connection.ConnectionFactory
+import org.springframework.amqp.rabbit.core.RabbitTemplate
+import org.springframework.amqp.support.converter.JacksonJavaTypeMapper
+import org.springframework.amqp.support.converter.DefaultJacksonJavaTypeMapper
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.annotation.EnableTransactionManagement
+import tools.jackson.databind.DefaultTyping
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator
+import tools.jackson.module.kotlin.kotlinModule
+
+@Configuration
+@EnableTransactionManagement
+class RabbitMqConfig {
+
+    @Bean
+    fun messageConverter(): JacksonJsonMessageConverter {
+
+        val polymorphicTypeValidator = BasicPolymorphicTypeValidator.builder()
+            .allowIfBaseType(ChirpEvent::class.java)
+            .allowIfSubType("java.util.")
+            .allowIfSubType("kotlin.collections.")
+            .build()
+
+        val objectMapper = JsonMapper.builder()
+            .addModule(kotlinModule())
+            .activateDefaultTyping(
+                polymorphicTypeValidator,
+                DefaultTyping.NON_FINAL
+            )
+            .build()
+
+        return JacksonJsonMessageConverter(objectMapper).apply {
+            javaTypeMapper = ChirpEventTypeMapper()
+        }
+    }
+
+
+    //TODO: Checking if exception or error occur after publishing event
+    @Bean
+    fun rabbitListenerContainerFactory(
+        connectionFactory: ConnectionFactory,
+        transactionManager: PlatformTransactionManager
+    ): SimpleRabbitListenerContainerFactory {
+        return SimpleRabbitListenerContainerFactory().apply {
+            this.setConnectionFactory(connectionFactory)
+            this.setTransactionManager(transactionManager)
+            this.setChannelTransacted(true)
+        }
+    }
+
+    @Bean
+    fun rabbitTemplate(
+        connectionFactory: ConnectionFactory,
+        messageConverter: JacksonJsonMessageConverter,
+    ): RabbitTemplate {
+        return RabbitTemplate(connectionFactory).apply {
+            this.messageConverter = messageConverter
+        }
+    }
+
+    @Bean
+    fun userExchange() = TopicExchange(
+        UserEventConstants.USER_EXCHANGE,
+        true,
+        false
+    )
+
+    @Bean
+    fun notificationUserEventsQueue() = Queue(
+        MessageQueues.NOTIFICATION_USER_EVENTS,
+        true
+    )
+
+    @Bean
+    fun notificationUserEventsBinding(
+        notificationUserEventsQueue: Queue,
+        userExchange: TopicExchange
+    ): Binding {
+        return BindingBuilder
+            .bind(notificationUserEventsQueue)
+            .to(userExchange)
+            .with("user.*")
+    }
+}

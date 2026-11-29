@@ -1,5 +1,6 @@
 package com.backend.chirp.service
 
+import com.backend.chirp.domain.events.user.UserEvent
 import com.backend.chirp.domain.exception.InvalidTokenException
 import com.backend.chirp.domain.exception.UserNotFoundException
 import com.backend.chirp.domain.model.EmailVerificationToken
@@ -8,6 +9,7 @@ import com.backend.chirp.infra.database.mappers.toEmailVerificationToken
 import com.backend.chirp.infra.database.mappers.toUser
 import com.backend.chirp.infra.database.repositories.EmailVerificationTokenRepository
 import com.backend.chirp.infra.database.repositories.UserRepository
+import com.backend.chirp.infra.message_queue.EventPublisher
 import jakarta.transaction.Transactional
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
@@ -20,11 +22,26 @@ import java.time.temporal.ChronoUnit
 class EmailVerificationService(
     private val emailVerificationTokenRepository: EmailVerificationTokenRepository,
     private val userRepository: UserRepository,
-    @param:Value("\${chirp.email.verification.expiry-hours}") private val expiryHours: Long
+    @param:Value("\${chirp.email.verification.expiry-hours}") private val expiryHours: Long,
+    private val eventPublisher: EventPublisher
 ) {
 
+    @Transactional
     fun resendVerificationEmail(email: String) {
-        // TODO: Trigger email
+        val token=createVerificationToken(email)
+        if (token.user.hasEmailVerified){
+            return
+        }
+
+
+        eventPublisher.publish(
+            event = UserEvent.RequestResendVerification(
+                userId = token.user.id,
+                email = token.user.email,
+                username = token.user.username,
+                verificationToken = token.token
+            )
+        )
     }
 
     @Transactional

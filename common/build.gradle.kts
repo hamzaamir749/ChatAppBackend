@@ -11,6 +11,8 @@ repositories {
 
 dependencies {
     api(libs.jackson.module.kotlin)
+    api(libs.jackson.module.databind)
+    implementation(libs.spring.boot.starter.amqp)
     testImplementation(kotlin("test"))
 }
 
