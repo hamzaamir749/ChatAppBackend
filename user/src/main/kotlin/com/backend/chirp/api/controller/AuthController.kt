@@ -1,5 +1,6 @@
 package com.backend.chirp.api.controller
 
+import com.backend.chirp.api.config.IpRateLimit
 import com.backend.chirp.api.dto.AuthenticatedUserDto
 import com.backend.chirp.api.dto.ChangePasswordRequest
 import com.backend.chirp.api.dto.EmailRequest
@@ -10,6 +11,7 @@ import com.backend.chirp.api.dto.ResetPasswordRequest
 import com.backend.chirp.api.dto.UserDto
 import com.backend.chirp.api.mappers.toAuthenticatedUserDto
 import com.backend.chirp.api.mappers.toUserDto
+import com.backend.chirp.infra.rate_limiting.EmailRateLimiter
 import com.backend.chirp.service.AuthService
 import com.backend.chirp.service.EmailVerificationService
 import com.backend.chirp.service.PasswordResetService
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.util.concurrent.TimeUnit
 
 
 @RestController
@@ -27,10 +30,16 @@ import org.springframework.web.bind.annotation.RestController
 class AuthController(
     private val authService: AuthService,
     private val emailVerificationService: EmailVerificationService,
-    private val passwordResetService: PasswordResetService
+    private val passwordResetService: PasswordResetService,
+    private val emailRateLimiter: EmailRateLimiter
 ) {
 
     @PostMapping("/register")
+    @IpRateLimit(
+        requests = 10,
+        duration = 1L,
+        unit = TimeUnit.HOURS
+    )
     fun register(@Valid @RequestBody body: RegisterRequest): UserDto {
         return authService.register(
             email = body.email,
@@ -40,6 +49,11 @@ class AuthController(
     }
 
     @PostMapping("/login")
+    @IpRateLimit(
+        requests = 10,
+        duration = 1L,
+        unit = TimeUnit.HOURS
+    )
     fun login(@Valid @RequestBody body: LoginRequest): AuthenticatedUserDto {
         return authService.login(
             email = body.email,
@@ -48,6 +62,11 @@ class AuthController(
     }
 
     @PostMapping("/refresh")
+    @IpRateLimit(
+        requests = 10,
+        duration = 1L,
+        unit = TimeUnit.HOURS
+    )
     fun refreshToken(@RequestBody body: RefreshRequest): AuthenticatedUserDto {
         return authService.refresh(refreshToken = body.refreshToken).toAuthenticatedUserDto()
     }
@@ -57,6 +76,22 @@ class AuthController(
         return authService.logout(
             refreshToken = body.refreshToken
         )
+    }
+
+    @PostMapping("/resend-verification")
+    @IpRateLimit(
+        requests = 10,
+        duration = 1L,
+        unit = TimeUnit.HOURS
+    )
+    fun resendVerification(
+        @Valid @RequestBody body: EmailRequest
+    ) {
+        //Email resend limit to three attempts 1,5 minutes and 24 hours
+        emailRateLimiter.withRateLimit(email = body.email) {
+            emailVerificationService.resendVerificationEmail(body.email)
+        }
+
     }
 
     @GetMapping("/verify")
@@ -69,8 +104,12 @@ class AuthController(
     }
 
 
-
     @PostMapping("/forgot-password")
+    @IpRateLimit(
+        requests = 10,
+        duration = 1L,
+        unit = TimeUnit.HOURS
+    )
     fun forgotPassword(@Valid @RequestBody body: EmailRequest) {
 
         passwordResetService.requestPasswordReset(
@@ -92,7 +131,7 @@ class AuthController(
     @PostMapping("/change-password")
     fun changePassword(@Valid @RequestBody body: ChangePasswordRequest) {
 
-      // TODO: Extract request user ID and call service
+        // TODO: Extract request user ID and call service
 
     }
 

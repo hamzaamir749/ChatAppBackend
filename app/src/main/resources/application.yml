@@ -2,6 +2,16 @@ spring:
   application:
     name: chirp
 
+  data:
+    redis:
+      host: "bubble-waves-grass-50901.db.redis.io"
+      password: ${REDIS_PASSWORD}
+      username: "default"
+      port: 18692
+      connect-timeout: 5000ms
+      timeout: 2000ms
+
+
   datasource:
     url: jdbc:postgresql://db.tyatqjzdxmqvdexxalsb.supabase.co:5432/postgres
     username: postgres
@@ -41,3 +51,10 @@ chirp:
       expiry-hours: 24
     reset-password:
       expiry-minutes: 30
+
+nginx:
+  trusted-ips:
+    - "127.0.0.1" # nginx on same machine
+    - "::1" # IPv6 localhost
+    - "172.17.0.0/16" # nginx container IP when using Docker
+    - "10.0.0.5/32" # nginx server IP (if separate machine)
