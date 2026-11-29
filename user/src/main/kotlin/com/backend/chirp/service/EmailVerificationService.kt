@@ -23,6 +23,10 @@ class EmailVerificationService(
     @param:Value("\${chirp.email.verification.expiry-hours}") private val expiryHours: Long
 ) {
 
+    fun resendVerificationEmail(email: String) {
+        // TODO: Trigger email
+    }
+
     @Transactional
     fun createVerificationToken(email: String): EmailVerificationToken {
         val userEntity = userRepository.findByEmail(email)
@@ -66,4 +70,6 @@ class EmailVerificationService(
     fun cleanUpExpiredTokens() {
         emailVerificationTokenRepository.deleteByExpiresAtLessThan(now = Instant.now())
     }
+
+
 }

@@ -4,6 +4,7 @@ import com.backend.chirp.domain.exception.EmailNotVerifiedException
 import com.backend.chirp.domain.exception.InvalidCredentialsException
 import com.backend.chirp.domain.exception.InvalidTokenException
 import com.backend.chirp.domain.exception.PasswordHashingException
+import com.backend.chirp.domain.exception.RateLimitException
 import com.backend.chirp.domain.exception.SamePasswordException
 import com.backend.chirp.domain.exception.UserAlreadyExistsException
 import com.backend.chirp.domain.exception.UserNotFoundException
@@ -31,7 +32,11 @@ class AuthExceptionHandler {
         e: UserNotFoundException
     ) = mapOf("code" to "USER_NOT_FOUND", "message" to e.message)
 
-
+    @ExceptionHandler(RateLimitException::class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    fun onRateLimitExceeded(
+        e: RateLimitException
+    ) = mapOf("code" to "RATE_LIMIT_EXCEEDED", "message" to e.message)
 
     @ExceptionHandler(SamePasswordException::class)
     @ResponseStatus(HttpStatus.CONFLICT)
