@@ -1,7 +1,9 @@
-package com.backend.chirp.service.auth
+package com.backend.chirp.service
 
+import com.backend.chirp.domain.exception.EmailNotVerifiedException
 import com.backend.chirp.domain.exception.InvalidCredentialsException
 import com.backend.chirp.domain.exception.InvalidTokenException
+import com.backend.chirp.domain.exception.PasswordHashingException
 import com.backend.chirp.domain.exception.UserAlreadyExistsException
 import com.backend.chirp.domain.exception.UserNotFoundException
 import com.backend.chirp.domain.model.AuthenticatedUser
@@ -26,22 +28,29 @@ class AuthService(
     private val userRepository: UserRepository,
     private val passwordEncoder: PasswordEncoder,
     private val jwtService: JwtService,
-    private val refreshTokenRepository: RefreshTokenRepository
+    private val refreshTokenRepository: RefreshTokenRepository,
+    private val emailVerificationService: EmailVerificationService
 ) {
+
+    @Transactional
     fun register(email: String, username: String, password: String): User {
-        val user = userRepository.findByEmailAndUsername(email = email.trim(), username = username.trim())
+        val trimmedEmail = email.trim()
+        val user = userRepository.findByEmailAndUsername(email = trimmedEmail, username = username.trim())
         if (user != null) {
             throw UserAlreadyExistsException()
         }
 
-        val saveUser = userRepository.save(
+        val hashedPassword = passwordEncoder.encode(password) ?: throw PasswordHashingException()
+
+        val savedUser = userRepository.saveAndFlush(
             UserEntity(
-                email = email.trim(),
+                email = trimmedEmail,
                 username = username.trim(),
-                hashedPassword = passwordEncoder.encode(password)
+                hashedPassword = hashedPassword
             )
         ).toUser()
-        return saveUser
+        val token = emailVerificationService.createVerificationToken(trimmedEmail)
+        return savedUser
     }
 
     fun login(email: String, password: String): AuthenticatedUser {
@@ -49,7 +58,12 @@ class AuthService(
         if (!passwordEncoder.matches(rawPassword = password, user.hashedPassword)) {
             throw InvalidCredentialsException()
         }
-        //TODO : Check for verified email
+
+        if (!user.hasVerifiedEmail) {
+            throw EmailNotVerifiedException()
+        }
+
+
         return user.id?.let { userId ->
             val accessToken = jwtService.generateAccessToken(userId)
             val refreshToken = jwtService.generateRefreshToken(userId)

@@ -1,7 +1,10 @@
 package com.backend.chirp.api.exception_handling
 
+import com.backend.chirp.domain.exception.EmailNotVerifiedException
 import com.backend.chirp.domain.exception.InvalidCredentialsException
 import com.backend.chirp.domain.exception.InvalidTokenException
+import com.backend.chirp.domain.exception.PasswordHashingException
+import com.backend.chirp.domain.exception.SamePasswordException
 import com.backend.chirp.domain.exception.UserAlreadyExistsException
 import com.backend.chirp.domain.exception.UserNotFoundException
 import org.springframework.data.crossstore.ChangeSetPersister
@@ -28,6 +31,14 @@ class AuthExceptionHandler {
         e: UserNotFoundException
     ) = mapOf("code" to "USER_NOT_FOUND", "message" to e.message)
 
+
+
+    @ExceptionHandler(SamePasswordException::class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    fun onSamePassword(
+        e: SamePasswordException
+    ) = mapOf("code" to "SAME_PASSWORD", "message" to e.message)
+
     @ExceptionHandler(InvalidCredentialsException::class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     fun onInvalidCredentials(
@@ -37,10 +48,21 @@ class AuthExceptionHandler {
 
     @ExceptionHandler(InvalidTokenException::class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    fun onInvalidToken(
+    fun onEmailNotVerified(
         e: InvalidTokenException
-    ) = mapOf("code" to "INVALID_TOKEN", "message" to e.message)
+    ) = mapOf("code" to "EMAIL_NOT_VERIFIED", "message" to e.message)
 
+    @ExceptionHandler(PasswordHashingException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun onPasswordHashingException(
+        e: PasswordHashingException
+    ) = mapOf("code" to "PASSWORD_HASHING_ISSUE", "message" to e.message)
+
+    @ExceptionHandler(EmailNotVerifiedException::class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    fun onInvalidToken(
+        e: EmailNotVerifiedException
+    ) = mapOf("code" to "INVALID_TOKEN", "message" to e.message)
 
     @ExceptionHandler(MethodArgumentNotValidException::class)
     fun onValidationException(e: MethodArgumentNotValidException): ResponseEntity<Map<String, Any>> {
