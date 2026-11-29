@@ -20,10 +20,11 @@ repositories {
 
 dependencyManagement {
     imports {
-        mavenBom("org.springframework.boot:spring-boot-dependencies:${libraries.findVersion("spring-boot").get()}")
+        mavenBom("org.springframework.boot:spring-boot-dependencies:${libraries.findVersion("spring-boot").get()}") {
+            bomProperty("kotlin.version", libraries.findVersion("kotlin").get().requiredVersion)
+        }
     }
 }
-
 configure<KotlinJvmProjectExtension>{
     jvmToolchain(21)
 }

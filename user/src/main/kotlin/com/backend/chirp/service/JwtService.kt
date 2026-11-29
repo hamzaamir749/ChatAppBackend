@@ -1,7 +1,7 @@
 package com.backend.chirp.service
 
 import com.backend.chirp.domain.exception.InvalidTokenException
-import com.backend.chirp.domain.model.UserId
+import com.backend.chirp.domain.type.UserId
 import io.jsonwebtoken.Claims
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys

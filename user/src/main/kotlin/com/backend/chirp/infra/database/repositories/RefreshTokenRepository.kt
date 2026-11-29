@@ -1,6 +1,6 @@
 package com.backend.chirp.infra.database.repositories
 
-import com.backend.chirp.domain.model.UserId
+import com.backend.chirp.domain.type.UserId
 import com.backend.chirp.infra.database.entities.RefreshTokenEntity
 import org.springframework.data.jpa.repository.JpaRepository
 

@@ -1,6 +1,6 @@
 package com.backend.chirp.api.dto
 
-import com.backend.chirp.domain.model.UserId
+import com.backend.chirp.domain.type.UserId
 
 data class UserDto(
     val id: UserId,

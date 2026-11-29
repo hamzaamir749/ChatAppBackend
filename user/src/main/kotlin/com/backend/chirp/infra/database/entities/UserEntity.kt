@@ -1,6 +1,6 @@
 package com.backend.chirp.infra.database.entities
 
-import com.backend.chirp.domain.model.UserId
+import com.backend.chirp.domain.type.UserId
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue

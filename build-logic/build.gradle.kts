@@ -5,13 +5,14 @@ plugins {
 repositories {
     gradlePluginPortal()
     mavenCentral()
-    maven { url = uri("https://repo.spring.io/milestone") }
-    maven { url = uri("https://repo.spring.io/snapshot") }
 }
 
 dependencies {
-    implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.0")
-    implementation("org.jetbrains.kotlin:kotlin-allopen:2.2.0")
-    implementation("org.springframework.boot:spring-boot-gradle-plugin:4.0.0-SNAPSHOT")
+    implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20")
+
+    implementation("org.jetbrains.kotlin:kotlin-allopen:2.4.20")
+
+    implementation("org.springframework.boot:spring-boot-gradle-plugin:4.1.2")
+
     implementation("io.spring.gradle:dependency-management-plugin:1.1.7")
 }
