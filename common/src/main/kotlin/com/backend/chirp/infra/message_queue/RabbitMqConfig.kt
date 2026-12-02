@@ -1,6 +1,7 @@
 package com.backend.chirp.infra.message_queue
 
 import com.backend.chirp.domain.events.ChirpEvent
+import com.backend.chirp.domain.events.chat.ChatEventConstants
 import com.backend.chirp.domain.events.user.UserEventConstants
 import org.springframework.amqp.core.Binding
 import org.springframework.amqp.core.BindingBuilder
@@ -81,7 +82,6 @@ class RabbitMqConfig {
         true,
         false
     )
-
     @Bean
     fun notificationUserEventsQueue() = Queue(
         MessageQueues.NOTIFICATION_USER_EVENTS,
@@ -98,4 +98,29 @@ class RabbitMqConfig {
             .to(userExchange)
             .with("user.*")
     }
+
+    @Bean
+    fun chatExchange() = TopicExchange(
+        ChatEventConstants.CHAT_EXCHANGE,
+        true,
+        false
+    )
+    @Bean
+    fun chatUserEventsQueue() = Queue(
+        MessageQueues.CHAT_USER_EVENTS,
+        true
+    )
+
+
+    @Bean
+    fun chatUserEventsBinding(
+        chatUserEventsQueue: Queue,
+        userExchange: TopicExchange
+    ): Binding {
+        return BindingBuilder
+            .bind(chatUserEventsQueue)
+            .to(userExchange)
+            .with("user.*")
+    }
+
 }

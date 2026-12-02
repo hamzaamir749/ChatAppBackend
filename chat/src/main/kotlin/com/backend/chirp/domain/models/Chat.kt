@@ -1,4 +1,4 @@
-package com.backend.chirp.models
+package com.backend.chirp.domain.models
 
 import com.backend.chirp.domain.type.ChatId
 import java.time.Instant
@@ -8,6 +8,6 @@ data class Chat(
     val participants: Set<ChatParticipant>,
     val lastMessage: ChatMessage?,
     val creator: ChatParticipant,
-    val lastActivity: Instant,
+    val lastActivityAt: Instant,
     val createdAt: Instant,
 )
