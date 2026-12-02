@@ -13,6 +13,7 @@ dependencies {
     api(libs.jackson.module.kotlin)
     api(libs.jackson.module.databind)
     implementation(libs.spring.boot.starter.amqp)
+    implementation(libs.spring.boot.starter.security)
     testImplementation(kotlin("test"))
 }
 

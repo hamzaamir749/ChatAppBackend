@@ -1,4 +1,4 @@
-package com.backend.chirp.models
+package com.backend.chirp.domain.models
 
 import com.backend.chirp.domain.type.ChatId
 import com.backend.chirp.domain.type.ChatMessageId

@@ -28,8 +28,8 @@ class EmailVerificationService(
 
     @Transactional
     fun resendVerificationEmail(email: String) {
-        val token=createVerificationToken(email)
-        if (token.user.hasEmailVerified){
+        val token = createVerificationToken(email)
+        if (token.user.hasEmailVerified) {
             return
         }
 
@@ -81,6 +81,15 @@ class EmailVerificationService(
                 this.hasVerifiedEmail = true
             }
         ).toUser()
+
+        eventPublisher.publish(
+            event = UserEvent.Verified(
+                userId = verificationToken.user.id!!,
+                email = verificationToken.user.email,
+                username = verificationToken.user.username
+            )
+
+        )
     }
 
     @Scheduled(cron = "0 0 3 * * *")
