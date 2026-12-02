@@ -1,5 +1,10 @@
 package com.backend.chirp.service
 
+import com.backend.chirp.api.dto.ChatDto
+import com.backend.chirp.api.dto.ChatMessageDto
+import com.backend.chirp.api.mappers.toChatMessageDto
+import com.backend.chirp.domain.event.ChatParticipantLeftEvent
+import com.backend.chirp.domain.event.ChatParticipantsJoinedEvent
 import com.backend.chirp.domain.exception.ChatNotFoundException
 import com.backend.chirp.domain.exception.ChatParticipantNotFoundException
 import com.backend.chirp.domain.exception.ForbiddenException
@@ -15,8 +20,14 @@ import com.backend.chirp.infra.database.mappers.toChatMessage
 import com.backend.chirp.infra.database.repositories.ChatMessageRepository
 import com.backend.chirp.infra.database.repositories.ChatRepository
 import jakarta.transaction.Transactional
+import org.springframework.cache.annotation.Cacheable
+import org.springframework.context.ApplicationEventPublisher
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import java.time.Instant
 import kotlin.collections.plus
 
 
@@ -24,7 +35,8 @@ import kotlin.collections.plus
 class ChatService(
     private val chatParticipantRepository: ChatParticipantRepository,
     private val chatRepository: ChatRepository,
-    private val chatMessageRepository: ChatMessageRepository
+    private val chatMessageRepository: ChatMessageRepository,
+    private val applicationEventPublisher: ApplicationEventPublisher
 ) {
 
     @Transactional
@@ -56,6 +68,33 @@ class ChatService(
         ).toChat(lastMessage = null)
     }
 
+    fun getChatById(chatId: ChatId, requestUserId: UserId): Chat? {
+        return chatRepository
+            .findChatById(chatId, requestUserId)
+            ?.toChat(lastMessageForChat(chatId))
+    }
+
+
+
+
+
+    fun findChatByUser(userId: UserId): List<Chat> {
+        val chatEntities = chatRepository.findAllByUserId(userId)
+        val chatIds = chatEntities.mapNotNull { it.id }
+
+        val lastestMessages = chatMessageRepository
+            .findLatestMessagesByChatIds(chatIds = chatIds.toSet())
+            .associateBy { it.chatId }
+
+        return chatEntities
+            .map {
+                it.toChat(
+                    lastMessage = lastestMessages[it.id]?.toChatMessage()
+                )
+            }
+            .sortedByDescending { it.lastActivityAt }
+    }
+
     @Transactional
     fun addParticipantsToChat(
         requestUserId: UserId,
@@ -79,6 +118,13 @@ class ChatService(
         val updatedChat = chatRepository.save(
             chat.apply { this.participants = chat.participants + users }
         ).toChat(lastMessage = lastMessage)
+
+        applicationEventPublisher.publishEvent(
+            ChatParticipantsJoinedEvent(
+                chatId = chatId,
+                userIds = userIds
+            )
+        )
         return updatedChat
     }
 
@@ -105,7 +151,39 @@ class ChatService(
                 this.participants = chat.participants - participant
             }
         )
+
+        applicationEventPublisher.publishEvent(
+            ChatParticipantLeftEvent(
+                chatId = chatId,
+                userId = userId
+            )
+        )
     }
+
+    @Cacheable(
+        value = ["messages"],
+        key = "#chatId",
+        condition = "#before == null && pageSize <=50",
+        sync = true
+    )
+    fun getChatMessages(
+        chatId: ChatId,
+        before: Instant?,
+        pageSize: Int
+    ): List<ChatMessageDto> {
+        return chatMessageRepository
+            .findByChatIdBefore(
+                chatId = chatId,
+                before = before ?: Instant.now(),
+                pageable = PageRequest.of(
+                    0, pageSize
+                )
+            )
+            .content
+            .asReversed()
+            .map { it.toChatMessage().toChatMessageDto() }
+    }
+
 
     private fun lastMessageForChat(chatId: ChatId): ChatMessage? {
         return chatMessageRepository
