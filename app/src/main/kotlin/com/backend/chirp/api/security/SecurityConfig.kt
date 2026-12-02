@@ -1,4 +1,4 @@
-package com.backend.chirp.security
+package com.backend.chirp.api.security
 
 import com.backend.chirp.api.config.JwtAuthFilter
 import jakarta.servlet.DispatcherType
