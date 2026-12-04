@@ -3,7 +3,9 @@ package com.backend.chirp.api.exception_handling
 import com.backend.chirp.domain.exception.ChatNotFoundException
 import com.backend.chirp.domain.exception.ChatParticipantNotFoundException
 import com.backend.chirp.domain.exception.InvalidChatSizeException
+import com.backend.chirp.domain.exception.InvalidProfilePictureException
 import com.backend.chirp.domain.exception.MessageNotFoundException
+import com.backend.chirp.domain.exception.StorageException
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -28,7 +30,7 @@ class ChatExceptionHandler {
         "message" to e.message
     )
 
-   /* @ExceptionHandler(InvalidProfilePictureException::class)
+    @ExceptionHandler(InvalidProfilePictureException::class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun onInvalidProfilePicture(e: InvalidProfilePictureException) = mapOf(
         "code" to "INVALID_PROFILE_PICTURE",
@@ -40,5 +42,5 @@ class ChatExceptionHandler {
     fun onInvalidProfilePicture(e: StorageException) = mapOf(
         "code" to "STORAGE_ERROR",
         "message" to e.message
-    )*/
+    )
 }
